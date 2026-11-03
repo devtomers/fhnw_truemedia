@@ -1,0 +1,6 @@
+# Zugangsdaten, gehören nie ins Repository
+.env
+
+# Python
+__pycache__/
+.venv/
