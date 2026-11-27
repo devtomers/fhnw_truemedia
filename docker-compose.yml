@@ -1,0 +1,58 @@
+services:
+  classifier-service:
+    build: ./classifier
+    ports:
+      - "127.0.0.1:${CLASSIFIER_PORT:-8080}:8080"
+    environment:
+      BATCH_WINDOW_MS: "200"
+      MAX_BATCH_SIZE: "8"
+      MAX_QUEUE_SIZE: "16"
+      TORCH_NUM_THREADS: "2"
+    # CPU begrenzen, damit die Messungen vergleichbar bleiben
+    cpus: 2.0
+    # Gesund, sobald das Modell geladen ist und /healthz antwortet
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/healthz')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    depends_on:
+      - classifier-service
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      # Das Dashboard direkt als Startseite anzeigen
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/truemedia.json
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    depends_on:
+      - prometheus
+
+  # Lasttest, startet nur auf Befehl:
+  # docker compose --profile load run --rm k6
+  k6:
+    image: grafana/k6:0.54.0
+    profiles: ["load"]
+    environment:
+      BASE_URL: http://classifier-service:8080
+    command: ["run", "/scripts/loadtest.js"]
+    volumes:
+      - ./k6:/scripts:ro
+    depends_on:
+      classifier-service:
+        condition: service_healthy

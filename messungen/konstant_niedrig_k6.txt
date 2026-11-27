@@ -1,0 +1,31 @@
+docker compose --profile load run --rm -e RATE=5 k6 run /scripts/constant_rate.js
+(27.11.2026, ca. 16:16:39 bis 16:18:39, Classifier vorher neu gestartet)
+
+     execution: local
+        script: /scripts/constant_rate.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 300 max VUs, 3m30s max duration (incl. graceful stop):
+              * constant: 0.50 iterations/s for 2m0s (maxVUs: 50-300, gracefulStop: 1m30s)
+
+
+     ✓ Ergebnis oder bewusste Ablehnung (200/429)
+
+   ✓ checks.........................: 100.00% 61 out of 61
+     comments_accepted..............: 61      0.504163/s
+     data_received..................: 14 kB   115 B/s
+     data_sent......................: 13 kB   108 B/s
+     http_req_blocked...............: avg=484.91µs min=134.97µs med=538.11µs max=778.99µs p(90)=605.71µs p(95)=629.18µs
+     http_req_connecting............: avg=353.16µs min=97.27µs  med=396.24µs max=474.44µs p(90)=455.43µs p(95)=465.15µs
+     http_req_duration..............: avg=1.03s    min=658.85ms med=1.01s    max=1.51s    p(90)=1.33s    p(95)=1.39s
+       { expected_response:true }...: avg=1.03s    min=658.85ms med=1.01s    max=1.51s    p(90)=1.33s    p(95)=1.39s
+     http_req_failed................: 0.00%   0 out of 61
+     http_req_receiving.............: avg=57.54µs  min=42.53µs  med=51.48µs  max=141.82µs p(90)=75.18µs  p(95)=89.35µs
+     http_req_sending...............: avg=124.18µs min=27.18µs  med=120.25µs max=323.04µs p(90)=180.86µs p(95)=214.06µs
+     http_req_tls_handshaking.......: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s
+     http_req_waiting...............: avg=1.03s    min=658.7ms  med=1.01s    max=1.51s    p(90)=1.33s    p(95)=1.39s
+     http_reqs......................: 61      0.504163/s
+     iteration_duration.............: avg=1.03s    min=659.33ms med=1.01s    max=1.51s    p(90)=1.33s    p(95)=1.39s
+     iterations.....................: 61      0.504163/s
+     vus............................: 1       min=0        max=1
+     vus_max........................: 50      min=50       max=50

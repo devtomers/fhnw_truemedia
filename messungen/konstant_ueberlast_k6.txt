@@ -1,0 +1,36 @@
+docker compose --profile load run --rm -e RATE=15 k6 run /scripts/constant_rate.js
+(27.11.2026, ca. 16:27:59 bis 16:30:19, Classifier vorher neu gestartet)
+
+     execution: local
+        script: /scripts/constant_rate.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 300 max VUs, 3m30s max duration (incl. graceful stop):
+              * constant: 1.50 iterations/s for 2m0s (maxVUs: 50-300, gracefulStop: 1m30s)
+
+
+     ✓ Ergebnis oder bewusste Ablehnung (200/429)
+
+   ✓ checks.........................: 100.00% 181 out of 181
+     comments_accepted..............: 138     0.97979/s
+     comments_rejected_429..........: 43      0.305297/s
+     data_received..................: 41 kB   289 B/s
+     data_sent......................: 39 kB   273 B/s
+     http_req_blocked...............: avg=250.77µs min=151.96µs med=220.25µs max=1.79ms  p(90)=288.76µs p(95)=320.92µs
+     http_req_connecting............: avg=194.56µs min=111.17µs med=176.11µs max=1.72ms  p(90)=211.06µs p(95)=234.82µs
+     http_req_duration..............: avg=13.81s   min=567.45µs med=17.85s   max=28.32s  p(90)=24.18s   p(95)=26.18s
+       { expected_response:true }...: avg=13.81s   min=567.45µs med=17.85s   max=28.32s  p(90)=24.18s   p(95)=26.18s
+     http_req_failed................: 0.00%   0 out of 181
+     http_req_receiving.............: avg=33.93µs  min=12.66µs  med=27.62µs  max=98.48µs p(90)=53.6µs   p(95)=56.96µs
+     http_req_sending...............: avg=62.11µs  min=26.1µs   med=44.35µs  max=1.85ms  p(90)=79.01µs  p(95)=98.37µs
+     http_req_tls_handshaking.......: avg=0s       min=0s       med=0s       max=0s      p(90)=0s       p(95)=0s
+     http_req_waiting...............: avg=13.81s   min=471.11µs med=17.85s   max=28.32s  p(90)=24.18s   p(95)=26.18s
+     http_reqs......................: 181     1.285087/s
+     iteration_duration.............: avg=13.81s   min=962µs    med=17.85s   max=28.32s  p(90)=24.18s   p(95)=26.18s
+     iterations.....................: 181     1.285087/s
+     vus............................: 4       min=1          max=24
+     vus_max........................: 50      min=50         max=50
+
+
+running (2m20.8s), 000/050 VUs, 181 complete and 0 interrupted iterations
+constant ✓ [======================================] 000/050 VUs  2m0s  1.50 iters/s

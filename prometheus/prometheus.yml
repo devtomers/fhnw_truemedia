@@ -1,0 +1,11 @@
+global:
+  # Alle 5 Sekunden die Metriken abholen
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: "classifier"
+    # Mit Schrägstrich am Ende, weil die Metrik-App von prometheus_client
+    # /metrics sonst auf /metrics/ umleitet
+    metrics_path: /metrics/
+    static_configs:
+      - targets: ["classifier-service:8080"]

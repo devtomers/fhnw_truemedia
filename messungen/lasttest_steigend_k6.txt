@@ -1,0 +1,35 @@
+docker compose --profile load run --rm k6
+(27.11.2026, ca. 14:57:49 bis 15:01:24)
+
+     execution: local
+        script: /scripts/loadtest.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 300 max VUs, 5m0s max duration (incl. graceful stop):
+              * comments: Up to 2.00 iterations/s for 3m30s over 4 stages (maxVUs: 50-300, gracefulStop: 1m30s)
+
+     ✓ Ergebnis oder bewusste Ablehnung (200/429)
+
+   ✓ checks.........................: 100.00% 197 out of 197
+     comments_accepted..............: 169     0.77161/s
+     comments_rejected_429..........: 28      0.127841/s
+     data_received..................: 45 kB   206 B/s
+     data_sent......................: 43 kB   195 B/s
+     http_req_blocked...............: avg=306.05µs min=122.72µs med=227.17µs max=1.51ms   p(90)=552.57µs p(95)=563.28µs
+     http_req_connecting............: avg=234.08µs min=85.25µs  med=180.73µs max=1.43ms   p(90)=407.78µs p(95)=419.37µs
+     http_req_duration..............: avg=7.69s    min=565.59µs med=1.48s    max=26.33s   p(90)=22.55s   p(95)=23.67s
+       { expected_response:true }...: avg=7.69s    min=565.59µs med=1.48s    max=26.33s   p(90)=22.55s   p(95)=23.67s
+     http_req_failed................: 0.00%   0 out of 197
+     http_req_receiving.............: avg=43.3µs   min=15.65µs  med=45.45µs  max=139.05µs p(90)=62.27µs  p(95)=73.09µs
+     http_req_sending...............: avg=66.82µs  min=27.06µs  med=46.12µs  max=254.21µs p(90)=131.08µs p(95)=149.67µs
+     http_req_tls_handshaking.......: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s
+     http_req_waiting...............: avg=7.69s    min=483.22µs med=1.48s    max=26.33s   p(90)=22.55s   p(95)=23.67s
+     http_reqs......................: 197     0.89945/s
+     iteration_duration.............: avg=7.69s    min=934.81µs med=1.49s    max=26.33s   p(90)=22.55s   p(95)=23.67s
+     iterations.....................: 197     0.89945/s
+     vus............................: 5       min=0          max=24
+     vus_max........................: 50      min=50         max=50
+
+
+running (3m39.0s), 000/050 VUs, 197 complete and 0 interrupted iterations
+comments ✓ [=================================] 000/050 VUs  3m30s  0.30 iters/s

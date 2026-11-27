@@ -1,0 +1,11 @@
+# Grafana lädt beim Start alle Dashboards aus diesem Ordner
+apiVersion: 1
+providers:
+  - name: Truemedia
+    orgId: 1
+    folder: Truemedia
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 10
+    options:
+      path: /var/lib/grafana/dashboards
