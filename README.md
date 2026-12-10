@@ -182,8 +182,23 @@ unter dem 95 % liegen. Bei Zeiten sagt das mehr als der Durchschnitt.
 
 ## Ergebnisse der Lasttests
 
-Alle Läufe mit `docker compose` auf einem Server, Classifier auf 2 CPU-Kerne begrenzt, jeweils frisch
-gestartet. Läufe A, B und die steigende Rate am 27.11.2026, Wiederholung B und Lauf C am 10.12.2026.
+### Testumgebung
+
+| | |
+|---|---|
+| Maschine | Heimserver, Intel Core i5-9400 (6 Kerne, 2.9 GHz), 32 GB RAM, **keine GPU** |
+| Betriebssystem | Linux (Kernel 7.0), Docker mit Docker Compose |
+| Classifier | `cpus: 2.0` und `TORCH_NUM_THREADS=2`, also 2 der 6 Kerne. Modell im Image, PyTorch 2.11 (CPU-Version), transformers 5.7 |
+| Monitoring und Last | Prometheus 2.55.1 (Abfrage alle 5 s), Grafana 11.4.0, k6 0.54.0, alle als Container im selben Compose-Netz |
+| Ablauf | Classifier vor jedem Lauf mit konstanter Rate frisch gestartet (Zähler bei 0), vor der steigenden Rate lief nur 1 Testkommentar. Screenshot nach dem Lauf, danach Export aller Werte aus Prometheus |
+
+Bedingungen: Auf dem Server laufen auch andere Dienste. Vor den Messungen habe ich ihn entlastet (Systemlast
+von ca. 40 auf unter 1) und den Swap geleert. Durch die Begrenzung auf 2 Kerne
+hat der Classifier in allen Läufen gleich viel Rechenleistung. Die Lasttests laufen auf demselben Server,
+die Antwortzeiten enthalten also keine Verzögerung durch ein externes Netzwerk.
+
+Die Label-Tests und die Prüfung des Microbatchings (oben) liefen ohne Docker direkt mit Python auf demselben
+Server, mit denselben Paketversionen wie im Image.
 
 ### Steigende Rate
 
