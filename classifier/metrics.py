@@ -1,6 +1,11 @@
 """Prometheus-Metriken des Classifier-Services.
 
-Prometheus holt sie regelmässig unter GET /metrics ab.
+Aufgabe 3 (Prometheus-Metriken). Prometheus holt sie regelmässig unter GET /metrics ab.
+Gesetzt werden sie in batcher.py (Batches, Zeiten, Labels) und main.py (Ablehnungen).
+
+Counter    zählt nur aufwärts, z.B. klassifizierte Kommentare
+Gauge      aktueller Wert, kann steigen und fallen, z.B. Queue-Grösse
+Histogram  sortiert Messwerte in Stufen (Buckets), daraus berechnet Grafana z.B. das p95
 """
 
 from prometheus_client import Counter, Gauge, Histogram
@@ -21,6 +26,7 @@ COMMENTS_BY_LABEL = Counter(
     ["label"],
 )
 
+# Zusätzlich zur Aufgabe: zeigt, ob der Service überlastet ist
 COMMENTS_REJECTED = Counter(
     "comments_rejected_total",
     "Kommentare, die wegen voller Warteschlange abgelehnt wurden (HTTP 429)",

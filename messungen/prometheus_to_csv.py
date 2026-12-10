@@ -34,6 +34,7 @@ with open(export_file) as f:
 
 
 def local_time(timestamp):
+    """Wandelt einen Unix-Zeitstempel in die lokale Zeit um."""
     return datetime.datetime.fromtimestamp(timestamp).astimezone()
 
 

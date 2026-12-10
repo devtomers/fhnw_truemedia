@@ -1,4 +1,8 @@
-"""Zero-Shot-Klassifikation von Kommentaren mit facebook/bart-large-mnli."""
+"""Zero-Shot-Klassifikation von Kommentaren mit facebook/bart-large-mnli.
+
+Zero-Shot heisst: Das Modell wird nicht trainiert. Es prüft für jeden Kommentar, wie gut jeder
+Label-Satz dazu passt (Natural Language Inference), und das Label mit dem höchsten Score gewinnt.
+"""
 
 import os
 
@@ -38,6 +42,7 @@ classifier = None
 
 
 def load_model():
+    """Lädt das Modell einmal beim Start des Services (dauert rund eine Minute)."""
     global classifier
     print(f"Lade Modell {MODEL_NAME} ...")
     classifier = pipeline("zero-shot-classification", model=MODEL_NAME, device="cpu")

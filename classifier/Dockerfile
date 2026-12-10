@@ -1,3 +1,4 @@
+# Image für den Kommentar-Classifier
 FROM python:3.12-slim
 
 WORKDIR /app

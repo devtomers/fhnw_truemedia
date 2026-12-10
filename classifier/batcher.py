@@ -3,6 +3,12 @@
 Ein Batch wird verarbeitet, sobald eine der beiden Bedingungen erfüllt ist:
 1. Das Zeitfenster (BATCH_WINDOW_MS) ist abgelaufen.
 2. Die maximale Batch-Grösse (MAX_BATCH_SIZE) ist erreicht.
+
+Aufgabe 2 (Microbatching). Ablauf:
+    enqueue_comment   Request legt seinen Kommentar in die Warteschlange und wartet
+    collect_batch     sammelt Kommentare, bis Zeitfenster oder Batch-Grösse erreicht ist
+    process_batch     klassifiziert den Batch und gibt jedem Request sein Ergebnis
+    run_batches       wiederholt Sammeln und Verarbeiten, solange der Service läuft
 """
 
 import asyncio
@@ -12,9 +18,10 @@ import time
 import metrics
 import model
 
-BATCH_WINDOW_MS = int(os.getenv("BATCH_WINDOW_MS", "200"))
-MAX_BATCH_SIZE = int(os.getenv("MAX_BATCH_SIZE", "8"))
-MAX_QUEUE_SIZE = int(os.getenv("MAX_QUEUE_SIZE", "16"))
+# Einstellungen, änderbar in docker-compose.yml
+BATCH_WINDOW_MS = int(os.getenv("BATCH_WINDOW_MS", "200"))  # Zeitfenster in Millisekunden
+MAX_BATCH_SIZE = int(os.getenv("MAX_BATCH_SIZE", "8"))      # maximale Anzahl Kommentare pro Batch
+MAX_QUEUE_SIZE = int(os.getenv("MAX_QUEUE_SIZE", "16"))     # Plätze in der Warteschlange, danach 429
 
 # Die Warteschlange enthält pro Kommentar ein Tupel:
 # (comment, future, arrival_time)
@@ -68,6 +75,7 @@ async def process_batch(batch):
     for comment, future, arrival_time in batch:
         comments.append(comment)
 
+    # Wartezeit = vom Eintreffen des Kommentars bis zum Start seines Batches
     start_time = time.perf_counter()
     for comment, future, arrival_time in batch:
         metrics.WAIT_TIME.observe(start_time - arrival_time)
@@ -83,11 +91,13 @@ async def process_batch(batch):
                 future.set_exception(error)
         return
 
+    # Metriken für den fertigen Batch
     metrics.INFERENCE_DURATION.observe(time.perf_counter() - start_time)
     metrics.BATCH_SIZE.observe(len(batch))
     metrics.BATCHES_PROCESSED.inc()
     metrics.COMMENTS_CLASSIFIED.inc(len(batch))
 
+    # Jeder wartende Request bekommt sein Ergebnis (gleiche Reihenfolge wie im Batch)
     for item, result in zip(batch, results):
         future = item[1]
         metrics.COMMENTS_BY_LABEL.labels(label=result["label"]).inc()
