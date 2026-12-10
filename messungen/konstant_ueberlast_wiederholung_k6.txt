@@ -1,0 +1,38 @@
+docker compose --profile load run --rm -e RATE=15 k6 run /scripts/constant_rate.js
+(10.12.2026, ca. 14:40:25 bis 14:42:41, Wiederholung von Lauf B. Gedacht war Batch-Grösse 1, aber
+`compose run` hat den Classifier vor dem Lauf mit dem Standard MAX_BATCH_SIZE=8 neu gestartet,
+weil die Variable bei diesem Befehl fehlte. Der Lauf ist darum eine Wiederholung mit Batch-Grösse 8.)
+
+     execution: local
+        script: /scripts/constant_rate.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 300 max VUs, 3m30s max duration (incl. graceful stop):
+              * constant: 1.50 iterations/s for 2m0s (maxVUs: 50-300, gracefulStop: 1m30s)
+
+
+     ✓ Ergebnis oder bewusste Ablehnung (200/429)
+
+   ✓ checks.........................: 100.00% 180 out of 180
+     comments_accepted..............: 136     0.999722/s
+     comments_rejected_429..........: 44      0.32344/s
+     data_received..................: 40 kB   295 B/s
+     data_sent......................: 38 kB   280 B/s
+     http_req_blocked...............: avg=236.09µs min=159.73µs med=223.49µs max=1.42ms   p(90)=264.66µs p(95)=287.83µs
+     http_req_connecting............: avg=178.56µs min=122.05µs med=177.27µs max=257.39µs p(90)=202.75µs p(95)=214.55µs
+     http_req_duration..............: avg=13.91s   min=595.71µs med=17.63s   max=26.3s    p(90)=22.99s   p(95)=23.79s
+       { expected_response:true }...: avg=13.91s   min=595.71µs med=17.63s   max=26.3s    p(90)=22.99s   p(95)=23.79s
+     http_req_failed................: 0.00%   0 out of 180
+     http_req_receiving.............: avg=74.21µs  min=12.41µs  med=30.24µs  max=6.77ms   p(90)=54.28µs  p(95)=65.12µs
+     http_req_sending...............: avg=48.97µs  min=25.71µs  med=42.87µs  max=348.83µs p(90)=64.47µs  p(95)=77.38µs
+     http_req_tls_handshaking.......: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s
+     http_req_waiting...............: avg=13.91s   min=508.83µs med=17.63s   max=26.3s    p(90)=22.98s   p(95)=23.79s
+     http_reqs......................: 180     1.323162/s
+     iteration_duration.............: avg=13.91s   min=955.81µs med=17.63s   max=26.3s    p(90)=22.99s   p(95)=23.79s
+     iterations.....................: 180     1.323162/s
+     vus............................: 1       min=1          max=24
+     vus_max........................: 50      min=50         max=50
+
+
+running (2m16.0s), 000/050 VUs, 180 complete and 0 interrupted iterations
+constant ✓ [======================================] 000/050 VUs  2m0s  1.50 iters/s
