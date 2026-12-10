@@ -7,7 +7,8 @@ Der Service klassifiziert Kommentare per Zero-Shot (`facebook/bart-large-mnli`),
 per Microbatching und liefert Metriken an Prometheus und Grafana.
 
 **Inhalt:** [Starten](#starten) · [Testen](#testen) · [Aufbau](#aufbau) · [Labels](#labels) ·
-[Microbatching](#microbatching) · [Metriken](#metriken) · [Ergebnisse](#ergebnisse-der-lasttests) · [Fazit](#fazit)
+[Microbatching](#microbatching) · [Metriken](#metriken) · [Ergebnisse](#ergebnisse-der-lasttests) · [Fazit](#fazit) ·
+[Hilfsmittel](#hilfsmittel)
 
 ## Starten
 
@@ -299,3 +300,12 @@ python prometheus_to_csv.py prometheus_export.json 16:27:30 16:31:30 konstant_ue
 
 Die Screenshots in `docs/`: `grafana_lasttest.png` ist beschriftet, `grafana_lasttest_original.png` unverändert,
 `grafana_konstant_ueberlast_wiederholung.png` zeigt die Wiederholung von Lauf B.
+
+## Hilfsmittel
+
+Diese Arbeit wurde mit Unterstützung von **Claude Code** (Anthropic) erstellt. Das Werkzeug half beim Schreiben
+und Testen des Codes, beim Auswerten der Messdaten und beim Formulieren dieser README.
+
+Die Entscheidungen lagen bei mir: Wahl der Labels, Aufbau der Tests und welche Experimente durchgeführt werden.
+Die Lasttests habe ich selbst auf dem Server ausgeführt, die Screenshots selbst erstellt. Alle Aussagen in den
+Ergebnissen sind mit den Rohdaten in `messungen/` belegt.
