@@ -7,7 +7,7 @@ Der Service klassifiziert Kommentare per Zero-Shot (`facebook/bart-large-mnli`),
 per Microbatching und liefert Metriken an Prometheus und Grafana.
 
 **Inhalt:** [Starten](#starten) · [Testen](#testen) · [Aufbau](#aufbau) · [Labels](#labels) ·
-[Microbatching](#microbatching) · [Metriken](#metriken) · [Ergebnisse](#ergebnisse-der-lasttests) · [Fazit](#fazit) ·
+[Microbatching](#microbatching) · [Metriken](#metriken) · [Ergebnisse](#ergebnisse-der-lasttests) · [Fazit](#fazit-was-die-versuche-zeigen) ·
 [Hilfsmittel](#hilfsmittel)
 
 ## Starten
@@ -200,98 +200,107 @@ die Antwortzeiten enthalten also keine Verzögerung durch ein externes Netzwerk.
 Die Label-Tests und die Prüfung des Microbatchings (oben) liefen ohne Docker direkt mit Python auf demselben
 Server, mit denselben Paketversionen wie im Image.
 
-### Steigende Rate
+### Die Versuche im Überblick
+
+| Versuch | Was sich ändert | Frage |
+|---|---|---|
+| 1. Steigende Rate | Last steigt: 0.5 → 1 → 2 Kommentare pro s | Wann kippt der Service in die Überlast? |
+| 2. Lauf A | konstant 0.5 pro s, Batch-Grösse 8 | Wie verhält er sich bei wenig Last? |
+| 3. Lauf B | konstant **1.5** pro s, Batch-Grösse 8 | Was passiert bei Überlast? Wie viel schafft er wirklich? |
+| 4. Lauf C | wie Lauf B, aber Batch-Grösse **1** statt 8 | Bringt Microbatching auf der CPU etwas? |
+
+Lauf B wurde zur Kontrolle zwei Wochen später wiederholt.
+
+### Alle Ergebnisse auf einen Blick
+
+| | 1. Steigend | 2. A: 0.5/s | 3. B: 1.5/s | B wiederholt | 4. C: 1.5/s, Batch 1 |
+|---|---|---|---|---|---|
+| angenommen / abgelehnt (429) | 169 / 28 | 61 / 0 | 138 / 43 | 136 / 44 | **157 / 23** |
+| Antwortzeit Median | 1.5 s | 1.0 s | 17.9 s | 17.6 s | **12.5 s** |
+| Antwortzeit p95 | 23.7 s | 1.4 s | 26.2 s | 23.8 s | **14.9 s** |
+| Antwortzeit Maximum | 26.3 s | 1.5 s | 28.3 s | 26.3 s | **15.2 s** |
+| Rechenzeit pro Kommentar | – | 0.83 s | 1.01 s | 0.99 s | **0.83 s** |
+| Durchsatz unter Last | – | – | ca. 1.0 pro s | ca. 1.0 pro s | **ca. 1.2 pro s** |
+| technische Fehler | 0 % | 0 % | 0 % | 0 % | 0 % |
+
+### 1. Steigende Rate
 
 ![Grafana-Dashboard während des steigenden Lasttests](docs/grafana_lasttest.png)
 
-| Anfragen | 200 / 429 | Fehler | Antwortzeit Median / p95 / Max |
-|---|---|---|---|
-| 197 | 169 / 28 | 0 % | 1.5 s / 23.7 s / 26.3 s |
+**Was man sieht:**
+- Ruhige Phase: Jeder Batch hat 1 Kommentar. Das **Zeitfenster** (200 ms) löst aus.
+- Unter Last: Die Batches sind voll (8). Die **maximale Grösse** löst aus.
+- Sobald die Queue voll ist (16), lehnt der Service neue Kommentare mit **429** ab.
+- Die Kurve „Kommentare pro Sekunde“ bricht kurz ein und zittert danach.
 
-- **Beide Auslöser:** In der ruhigen Phase 1 Kommentar pro Batch (Zeitfenster), unter Last volle Batches (8).
-- **Admission Control:** Erste 429 und erste volle Queue (16) fallen in denselben 5-s-Messabschnitt
-  (bis 15:00:30). Genauer geht es nicht, Prometheus misst alle 5 s.
-- **Einbruch bei „Kommentare pro Sekunde“ (ca. 15:00:20–15:00:30):** In diesen Abschnitten wurde kein
-  Kommentar fertig, weil der erste volle Batch rund 9 s rechnete. Die CPU lief dabei auf 200 % (2 Kerne).
-  Ergebnisse kommen gebündelt (+8, +0, +8 …), darum zittert die Kurve.
-- **Durchsatz:** Ø 0.8 pro s über den ganzen Test. Das ist keine Kapazität, in der ruhigen Phase wartete
-  der Classifier auf Arbeit (siehe konstante Rate).
-- **Labels:** „Off-Topic“ kommt auf 44 %, obwohl nur 3 der 19 Beispielkommentare vom Thema abweichen,
-  z.B. „Ich habe den Artikel nicht gelesen, aber ich bin trotzdem dagegen.“ Passt zum Label-Test, in dem
-  Off-Topic schwach war.
+**Warum:**
+- Ein voller Batch rechnet rund 9 s. In dieser Zeit wird kein Kommentar fertig, danach 8 auf einmal.
+  Die Ergebnisse kommen also in Schüben (+8, +0, +8 …). Die CPU war dabei voll ausgelastet (2 Kerne).
+- Der Durchschnitt von 0.8 Kommentaren pro s über den ganzen Test ist **nicht** die Kapazität:
+  In der ruhigen Phase hatte der Service zu wenig Arbeit. Die echte Kapazität zeigt erst Lauf B.
 
-### Konstante Rate
-
-| | A: 0.5 pro s | B: 1.5 pro s |
-|---|---|---|
-| Anfragen / 200 / 429 | 61 / 61 / 0 | 181 / 138 / 43 |
-| Antwortzeit Median / p95 / Max | 1.0 / 1.4 / 1.5 s | 17.9 / 26.2 / 28.3 s |
-| Ø Batch-Grösse | 1.0 | 6.0 (unter Last 8) |
-| Queue | immer 0 | etwa 8 bis 16 |
-
-**Lauf A (unter der Kapazität):** Jeder Batch hat 1 Kommentar, Antwort nach ca. 1 s (0.2 s Fenster +
-0.8 s Rechnen). Ein zweiter Lauf ergab praktisch dieselben Zahlen.
+### 2. und 3. Konstante Rate: wenig Last und Überlast
 
 ![Konstante Rate 0.5 pro s](docs/grafana_konstant_niedrig.png)
 
-**Lauf B (Überlast):** Volle Batches, Queue am Limit, ein Teil wird abgelehnt. Angenommene Kommentare
-werden trotzdem innerhalb von 30 s beantwortet.
+**Lauf A (0.5 pro s, weniger als der Service schafft):**
+- Die Queue bleibt leer, jeder Batch hat 1 Kommentar.
+- Antwort nach rund 1 s: 0.2 s Zeitfenster + 0.83 s Rechnen.
 
 ![Konstante Rate 1.5 pro s](docs/grafana_konstant_ueberlast.png)
 
-**Vorhersage vs. Messung:** Erwartet waren mit 0.8 pro s Kapazität 75–90 Ablehnungen, gemessen 43.
-Die echte Kapazität mit vollen Batches liegt bei **1.0 pro s** (138 Kommentare in 23 Batches, 1.01 s pro
-Kommentar). Damit geht die Rechnung auf:
+**Lauf B (1.5 pro s, mehr als der Service schafft):**
+- Volle Batches, die Queue steht am Limit, 43 von 181 Kommentaren werden abgelehnt.
+- Die angenommenen Kommentare bekommen trotzdem innerhalb von 30 s eine Antwort.
+- Der Service schafft **rund 1.0 Kommentar pro s**. Mehr geht auf 2 CPU-Kernen nicht.
 
-- Überschuss 1.5 − 1.0 = 0.5 pro s. Queue nach ca. 30 s voll, für die restlichen ca. 90 s also
-  0.5 × 90 ≈ 45 Ablehnungen. Gemessen: 43.
-- Little's Law L = λ · W im stabilen Teil: Ø 13.2 wartend + 8 im Batch = L ≈ 21, λ ≈ 0.96 pro s
-  → W ≈ 22 s. Gemessen: 13.3 s Wartezeit + 8.0 s Rechenzeit = 21.4 s.
+**Die Rechnung passt zur Messung:**
+- Überschuss: 1.5 − 1.0 = 0.5 Kommentare pro s. Die Queue ist nach rund 30 s voll, danach werden in den
+  restlichen 90 s etwa 0.5 × 90 ≈ **45** abgelehnt. Gemessen: **43**.
+- Wartezeit nach Little's Law (W = L / λ): rund 21 Kommentare im System / 0.96 pro s ≈ **22 s**.
+  Gemessen: im Schnitt **21.4 s**.
 
-**Grenze des Histogramms:** Das Panel zeigt in Lauf B ein p95 von rund 15 s pro Batch, die Rohdaten weniger:
-Wird in einem 5-s-Abschnitt genau ein Batch fertig, ist die Zunahme der Summe seine exakte Rechenzeit. Das
-gilt für 18 der 23 Batches, der längste rechnete 9.5 s. `histogram_quantile` kennt nur die Stufen
-(hier „8 bis 16 s“) und interpoliert darin linear. Ebenso bei der Wartezeit: Panel-p95 um 27 s, gemessen
-Ø 13.3 s und keine über 30 s. Feinere Stufen würden helfen.
-
-### Mit und ohne Batching (Lauf C)
-
-Ein 8er-Batch brauchte 1.01 s pro Kommentar, ein einzelner Kommentar 0.83 s. Lauf C prüft das:
-genau wie Lauf B, aber `MAX_BATCH_SIZE=1`. Als Kontrolle wurde B mit Batch-Grösse 8 wiederholt.
-
-| | B (Batch 8) | Wiederholung B (Batch 8) | **C (Batch 1)** |
-|---|---|---|---|
-| 200 / 429 | 138 / 43 | 136 / 44 | **157 / 23** |
-| Antwortzeit Median / p95 / Max | 17.9 / 26.2 / 28.3 s | 17.6 / 23.8 / 26.3 s | **12.5 / 14.9 / 15.2 s** |
-| Rechenzeit pro Kommentar | 1.01 s | 0.99 s | **0.83 s** |
-| CPU-Sekunden pro Kommentar | – | 1.96 | **1.66** |
-| Durchsatz im stabilen Teil | ca. 0.96 pro s | 0.97 pro s | **1.19 pro s** |
+### 4. Mit und ohne Microbatching
 
 ![Konstante Rate 1.5 pro s, Batch-Grösse 1](docs/grafana_konstant_batch1.png)
 
-- **Reproduzierbar:** B und die Wiederholung zwei Wochen später liegen nahe beieinander.
-- **Ohne Batching schneller:** +23 % Durchsatz, halb so viele 429, Median −29 %, p95 −37 %.
-- **Warum:** Die Wartezeit in der vollen Queue ist ähnlich (Ø 10.9 s bzw. 10.1 s). Mit Batch 8 wartet ein
-  Kommentar danach aber auf seinen ganzen Batch (Ø 6.8 s), mit Batch 1 nur 0.83 s.
-- **k6 und Prometheus stimmen überein:** Ø 10.90 s pro angenommenem Kommentar (k6) = 10.07 s Wartezeit +
-  0.83 s Rechenzeit (Prometheus).
-- **Vermutete Ursache** (nicht einzeln gemessen): Jeder Kommentar ist intern schon ein Batch aus 6 Paaren
-  (Kommentar + Label-Satz) und lastet die 2 Kerne aus. In grösseren Batches werden kurze Kommentare zudem
-  auf die Länge des längsten aufgefüllt (Padding).
+**Was geändert wurde:** Gleiche Last wie in Lauf B, aber `MAX_BATCH_SIZE=1`. Jeder Kommentar geht sofort
+und einzeln ans Modell.
 
-## Fazit
+**Ergebnis gegenüber Batch-Grösse 8:**
+- **23 % mehr Durchsatz** (1.2 statt 1.0 Kommentare pro s)
+- **halb so viele Ablehnungen** (23 statt 43)
+- **schnellere Antworten:** Median 12.5 statt 17.9 s, p95 14.9 statt 26.2 s
 
-- Der Service erfüllt die Aufgabe: Klassifikation über `POST /classify`, Microbatching mit beiden Auslösern,
-  Admission Control mit 429, Metriken in Prometheus und ein Grafana-Dashboard. Alles startet mit einem Befehl.
-- Die Labels treffen in 72 % der Testfälle. Schwach sind „ohne Argumente“, „Off-Topic“ (zu oft gewählt) und
-  Sarkasmus (25 %).
-- Kapazität auf 2 CPU-Kernen: ca. 1.0 Kommentar pro s mit Batching, 1.2 ohne. Darüber schützt die Queue von 16
-  den Service: Er lehnt ab, statt Antwortzeiten unbegrenzt wachsen zu lassen.
-- **Microbatching lohnt sich auf dieser CPU nicht.** Für CPU-Betrieb wäre `MAX_BATCH_SIZE=1` besser.
-  Auf einer GPU, die viele Eingaben parallel rechnet, ist das laut Folien anders (1 Eingabe 40 ms,
-  32 Eingaben 45 ms). Gemessen wurde das nicht, beim Wechsel auf eine GPU also neu messen.
-- Das Dashboard zeigt Überlast zuverlässig. Die p95-Werte sind wegen der groben Histogramm-Stufen nur
-  Schätzungen, für genaue Zahlen braucht es die Rohdaten.
+**Warum:**
+- Ein Kommentar wird intern schon mit allen 6 Labels gleichzeitig verglichen. Das ist bereits ein kleiner
+  Batch und reicht, um die 2 CPU-Kerne auszulasten. Ein grösserer Batch rechnet darum nicht schneller.
+- In einem Batch werden kurze Kommentare auf die Länge des längsten aufgefüllt. Das kostet zusätzlich Zeit.
+  (Beide Gründe sind eine Erklärung, nicht einzeln gemessen.)
+- Mit Batch-Grösse 8 wartet jeder Kommentar, bis sein ganzer Batch fertig ist (im Schnitt 6.8 s).
+  Mit Batch-Grösse 1 nur auf sich selbst (0.83 s).
+
+## Fazit: was die Versuche zeigen
+
+1. **Der Service erfüllt die Aufgabe.** Klassifikation über `POST /classify`, Microbatching mit beiden
+   Auslösern, Metriken in Prometheus, Dashboard in Grafana. Alles startet mit einem Befehl.
+2. **Microbatching funktioniert wie verlangt.** Bei wenig Last löst das Zeitfenster aus, bei viel Last
+   die maximale Grösse. Beides sieht man im Dashboard.
+3. **Die Queue-Grenze schützt den Service.** Bei Überlast lehnt er sofort mit 429 ab, statt alle immer länger
+   warten zu lassen. Die Antwortzeiten bleiben dadurch unter 30 s. Ein früher Test mit Queue 100 lehnte nie ab,
+   dafür warteten Kommentare bis 60 s.
+4. **Die Kapazität misst man mit konstanter Last.** Die steigende Last ergab scheinbar 0.8 pro s, die
+   konstante Last zeigte die echten 1.0 pro s. Die Rechnung damit stimmt mit der Messung überein.
+5. **Auf dieser CPU lohnt sich Microbatching nicht.** Ohne Batching schafft der Service 23 % mehr und antwortet
+   schneller. Für den Betrieb auf einer CPU wäre `MAX_BATCH_SIZE=1` die bessere Einstellung. Auf einer GPU ist es
+   laut Folien umgekehrt (1 Eingabe 40 ms, 32 Eingaben 45 ms), das müsste man dort neu messen.
+6. **Die Messungen sind wiederholbar.** Lauf B ergab zwei Wochen später fast dieselben Zahlen (138/43 und 136/44).
+7. **Das p95 im Dashboard ist nur eine Schätzung.** Das Histogramm hat nur grobe Stufen (z.B. „8 bis 16 s“), dazwischen wird geschätzt.
+   Das Panel zeigte für Lauf B rund 15 s pro Batch, tatsächlich rechnete kein Batch länger als 9.5 s.
+   Für genaue Werte braucht es die Rohdaten oder feinere Stufen.
+8. **Die Labels treffen in 72 % der Testfälle.** Schwach sind „ohne Argumente“, Sarkasmus (nur 25 % erkannt)
+   und „Off-Topic“: In den Lasttests landeten 44 % der Kommentare dort, obwohl nur 3 der 19 Beispielkommentare
+   vom Thema abweichen.
 
 ## Messdaten
 
