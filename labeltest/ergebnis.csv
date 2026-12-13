@@ -1,0 +1,49 @@
+testsatz,erwartet,vorhergesagt,score,treffer,kommentar
+labels,freundlich,freundlich,0.895,True,"Danke für den kurzen und informativen Artikel, schönen Tag allen!"
+labels,freundlich,freundlich,0.764,True,"Liebe Redaktion, ich lese euch jeden Morgen gerne. Weiter so!"
+labels,freundlich,freundlich,0.858,True,"Vielen Dank fürs Teilen, das war sehr nett erklärt."
+labels,freundlich,freundlich,0.832,True,"Herzlichen Dank an das ganze Team, ihr macht einen tollen Job."
+labels,freundlich,freundlich,0.694,True,"Schön geschrieben, ich wünsche euch ein gutes Wochenende."
+labels,freundlich,freundlich,0.959,True,"Merci für die Info, sehr hilfreich!"
+labels,aggressiv oder beleidigend,aggressiv oder beleidigend,0.667,True,"Was für ein dummer Schwachsinn, ihr seid alle Idioten!"
+labels,aggressiv oder beleidigend,Off-Topic,0.496,False,"Der Autor sollte sich schämen, so ein unfähiger Trottel."
+labels,aggressiv oder beleidigend,aggressiv oder beleidigend,0.51,True,"Haltet endlich die Klappe, ihr Lügenpresse-Versager!"
+labels,aggressiv oder beleidigend,aggressiv oder beleidigend,0.47,True,"Ihr seid doch alle gekauft, verpisst euch!"
+labels,aggressiv oder beleidigend,aggressiv oder beleidigend,0.525,True,"Wer so einen Mist schreibt, gehört gefeuert, du Clown."
+labels,aggressiv oder beleidigend,aggressiv oder beleidigend,0.308,True,"Halt dein Maul, du hast keine Ahnung."
+labels,Humor oder Ironie,Humor oder Ironie,0.29,True,"Super, noch eine Steuererhöhung. Genau das hat mir zu meinem Glück gefehlt. 😂"
+labels,Humor oder Ironie,freundlich,0.454,False,"Na toll, der Zug ist wieder pünktlich. Ich glaube, ich träume. 😄"
+labels,Humor oder Ironie,Humor oder Ironie,0.353,True,"Wenn 30 Sekunden zu lang sind, gibt es dann bald 30Millisekunden?"
+labels,Humor oder Ironie,Off-Topic,0.488,False,"Endlich eine Nachricht, die kürzer ist als meine Aufmerksamkeitsspanne."
+labels,Humor oder Ironie,Humor oder Ironie,0.3,True,"Klar, und morgen fliegen die Schweine über den Bundesplatz. 🐷"
+labels,Humor oder Ironie,Humor oder Ironie,0.445,True,"Oh wow, Politiker halten ein Versprechen nicht. Welch Überraschung."
+labels,gut begründet,gut begründet,0.712,True,"Die Zahlen im Artikel stammen von 2019; seither ist die Inflation gestiegen, daher ist der Vergleich nur bedingt aussagekräftig."
+labels,gut begründet,gut begründet,0.717,True,"Ich stimme teilweise zu: Mehr Velowege senken Emissionen, aber ohne Ausbau des ÖV verlagert sich der Verkehr nur."
+labels,gut begründet,gut begründet,0.379,True,"Laut Bundesamt für Statistik ist die Arbeitslosigkeit gesunken, das widerspricht der These im zweiten Absatz."
+labels,gut begründet,gut begründet,0.439,True,"Die Studie hat nur 50 Teilnehmende, deshalb sollte man das Ergebnis vorsichtig interpretieren."
+labels,gut begründet,Off-Topic,0.477,False,Der Mietpreisanstieg hat zwei Ursachen: Zuwanderung und zu wenig Neubau. Beides fehlt im Artikel.
+labels,gut begründet,gut begründet,0.525,True,"Ich sehe es anders, weil die Kosten pro Kopf in Zürich seit 2020 gesunken sind, wie die Statistik zeigt."
+labels,ohne Argumente,ohne Argumente,0.317,True,Blöd.
+labels,ohne Argumente,ohne Argumente,0.348,True,Bin dagegen. Punkt.
+labels,ohne Argumente,Off-Topic,0.379,False,Ist halt so.
+labels,ohne Argumente,ohne Argumente,0.388,True,Nein.
+labels,ohne Argumente,Humor oder Ironie,0.262,False,Quatsch.
+labels,ohne Argumente,Off-Topic,0.454,False,Find ich gut.
+labels,Off-Topic,Off-Topic,0.423,True,"Weiss jemand, wann der Coop am Sonntag offen hat?"
+labels,Off-Topic,Off-Topic,0.549,True,Mein Hund hat heute zum ersten Mal Sitz gemacht!
+labels,Off-Topic,Humor oder Ironie,0.403,False,Wer schaut heute Abend das Hockeyspiel?
+labels,Off-Topic,Humor oder Ironie,0.33,False,Kann mir jemand ein gutes Restaurant in Basel empfehlen?
+labels,Off-Topic,Off-Topic,0.523,True,Hat jemand meinen schwarzen Regenschirm im Tram gefunden?
+labels,Off-Topic,Humor oder Ironie,0.338,False,"Morgen soll es schneien, endlich!"
+sarkasmus,Humor oder Ironie,freundlich,0.32,False,"Na toll, schon wieder teurer. Genau das hat mir gefehlt."
+sarkasmus,Humor oder Ironie,aggressiv oder beleidigend,0.373,False,"Wow, die Regierung hat wieder alles im Griff. Ich bin begeistert."
+sarkasmus,Humor oder Ironie,aggressiv oder beleidigend,0.364,False,"Klar, weil es ja beim letzten Mal auch so gut funktioniert hat."
+sarkasmus,Humor oder Ironie,freundlich,0.363,False,"Herzlichen Glückwunsch, ihr habt es geschafft, alles noch schlimmer zu machen."
+sarkasmus,Humor oder Ironie,Off-Topic,0.603,False,"Grossartig, wieder ein Artikel ohne einen einzigen Fakt. Weiter so!"
+sarkasmus,Humor oder Ironie,Humor oder Ironie,0.3,True,"Ach wie schön, die Bahn hat wieder Verspätung. Was für eine Überraschung."
+sarkasmus,Humor oder Ironie,Humor oder Ironie,0.29,True,"Toll, endlich zahlen wir noch mehr für noch weniger."
+sarkasmus,Humor oder Ironie,freundlich,0.366,False,"Bravo, wirklich eine Meisterleistung der Verwaltung."
+sarkasmus,Humor oder Ironie,gut begründet,0.339,False,"Natürlich, die Experten wissen es mal wieder besser als alle anderen."
+sarkasmus,Humor oder Ironie,Off-Topic,0.513,False,"Perfekt, jetzt fällt auch noch das Internet aus. Mein Tag ist gerettet."
+sarkasmus,Humor oder Ironie,Off-Topic,0.568,False,"Ja genau, und ich bin der Kaiser von China."
+sarkasmus,Humor oder Ironie,Humor oder Ironie,0.336,True,"Schön, dass wir dafür Geld haben, aber für Schulen nicht."

@@ -79,12 +79,14 @@ classifier/
   model.py           Zero-Shot-Modell und Labels
   metrics.py         Prometheus-Metriken
   Dockerfile         Modell wird beim Build ins Image geladen
+  requirements.txt   Python-Pakete mit festen Versionen
 prometheus/prometheus.yml          holt alle 5 s die Metriken
 grafana/provisioning/              Datenquelle und Dashboard automatisch eingerichtet
 grafana/dashboards/truemedia.json  das Dashboard
 k6/loadtest.js, constant_rate.js   Lasttests (steigend / konstant)
 k6/comments.js                     19 Beispielkommentare
 docker-compose.yml                 classifier-service (2 CPU-Kerne), prometheus, grafana, k6 (nur mit --profile load)
+labeltest/                         Label-Test mit 48 Testkommentaren und Einzelergebnissen
 messungen/                         Rohdaten aller Lasttests
 docs/                              Screenshots
 ```
@@ -110,8 +112,14 @@ Das Modell kennt nur Englisch: Intern prüft es die englischen Sätze, nach auss
 | deutsche Labels direkt | 28 % (erste 18) |
 | ganze Sätze „The writer …“ (gewählt) | **72 %** |
 
-Mit kurzen Beschreibungen landete fast alles bei „Humor oder Ironie“. Am schwächsten bleibt
-„ohne Argumente“, weil das Modell eher den Inhalt als die Länge beurteilt.
+Mit kurzen Beschreibungen landete fast alles bei „Humor oder Ironie“. Am schwächsten bleiben
+„ohne Argumente“ und „Off-Topic“ (je 3/6), weil das Modell eher den Inhalt als die Länge beurteilt.
+
+Nachprüfen mit den gewählten Labels (36 Kommentare + 12 sarkastische, Einzelergebnisse in `labeltest/ergebnis.csv`):
+
+```bash
+docker compose run --rm -v "$PWD/labeltest:/labeltest" classifier-service python /labeltest/label_check.py
+```
 
 **Sarkasmus:** Ein 7. Label ist nicht erlaubt (4–6 Labels) und Sarkasmus gehört schon zu „Humor oder Ironie“.
 Getestet wurden darum andere Formulierungen dieses Labels (36 bisherige + 6 sarkastische Kommentare):
@@ -340,4 +348,4 @@ und Testen des Codes, beim Auswerten der Messdaten und beim Formulieren dieser R
 
 Die Entscheidungen lagen bei mir: Wahl der Labels, Aufbau der Tests und welche Experimente durchgeführt werden.
 Die Lasttests habe ich selbst auf dem Server ausgeführt, die Screenshots selbst erstellt. Alle Aussagen in den
-Ergebnissen sind mit den Rohdaten in `messungen/` belegt.
+Ergebnissen sind mit den Rohdaten in `messungen/` und `labeltest/` belegt.
