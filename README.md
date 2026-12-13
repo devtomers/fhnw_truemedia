@@ -146,6 +146,10 @@ Umgesetzt in `classifier/batcher.py`:
 Einstellbar in `docker-compose.yml`: `BATCH_WINDOW_MS`, `MAX_BATCH_SIZE` (auch beim Start, siehe [Testen](#testen)),
 `MAX_QUEUE_SIZE`.
 
+**Threads:** Die Threads von PyTorch sind auf 2 begrenzt, passend zu den 2 CPU-Kernen des Containers
+(`TORCH_NUM_THREADS`). So gibt es keine Oversubscription (Folien Scaling). Weil nur ein Prozess mit einem
+Modell läuft, braucht es keine weitere Begrenzung auf 1 Thread.
+
 **Geprüft:** 3 Kommentare im Abstand von 30 ms → 1 Batch mit 3 nach Ø 0.17 s (Zeitfenster löst aus).
 8 gleichzeitige → 1 Batch mit 8 nach 0.002 s (Grösse löst aus). Ein früher Test ohne Docker mit Queue 100
 lehnte nie ab, dafür warteten Kommentare bis 60 s. Darum die Queue von 16.
