@@ -197,8 +197,8 @@ unter dem 95 % liegen. Bei Zeiten sagt das mehr als der Durchschnitt.
 | Ablauf | Classifier vor jedem Lauf mit konstanter Rate frisch gestartet (Zähler bei 0), vor der steigenden Rate lief nur 1 Testkommentar. Screenshot nach dem Lauf, danach Export aller Werte aus Prometheus |
 
 Bedingungen: Auf dem Server laufen auch andere Dienste. Vor den Messungen habe ich ihn entlastet (Systemlast
-von ca. 40 auf unter 1) und den Swap geleert. Durch die Begrenzung auf 2 Kerne
-hat der Classifier in allen Läufen gleich viel Rechenleistung. Die Lasttests laufen auf demselben Server,
+von ca. 40 auf unter 1) und den Swap geleert. Der Classifier darf höchstens 2 Kerne nutzen. Weil der Server
+sonst kaum belastet war, standen ihm diese in allen Läufen voll zur Verfügung. Die Lasttests laufen auf demselben Server,
 die Antwortzeiten enthalten also keine Verzögerung durch ein externes Netzwerk.
 
 Die Label-Tests und die Prüfung des Microbatchings (oben) liefen ohne Docker direkt mit Python auf demselben
@@ -238,7 +238,7 @@ Lauf B wurde zur Kontrolle zwei Wochen später wiederholt.
 - Die Kurve „Kommentare pro Sekunde“ bricht kurz ein und zittert danach.
 
 **Warum:**
-- Ein voller Batch rechnet rund 9 s. In dieser Zeit wird kein Kommentar fertig, danach 8 auf einmal.
+- Der erste volle Batch rechnete rund 9 s. In dieser Zeit wurde kein Kommentar fertig, danach 8 auf einmal.
   Die Ergebnisse kommen also in Schüben (+8, +0, +8 …). Die CPU war dabei voll ausgelastet (2 Kerne).
 - Der Durchschnitt von 0.8 Kommentaren pro s über den ganzen Test ist **nicht** die Kapazität:
   In der ruhigen Phase hatte der Service zu wenig Arbeit. Die echte Kapazität zeigt erst Lauf B.
@@ -256,12 +256,13 @@ Lauf B wurde zur Kontrolle zwei Wochen später wiederholt.
 **Lauf B (1.5 pro s, mehr als der Service schafft):**
 - Volle Batches, die Queue steht am Limit, 43 von 181 Kommentaren werden abgelehnt.
 - Die angenommenen Kommentare bekommen trotzdem innerhalb von 30 s eine Antwort.
-- Der Service schafft **rund 1.0 Kommentar pro s**. Mehr geht auf 2 CPU-Kernen nicht.
+- Der Service schafft mit Batch-Grösse 8 **rund 1.0 Kommentar pro s**. Mehr geht so auf 2 CPU-Kernen nicht.
 
 **Die Rechnung passt zur Messung:**
 - Überschuss: 1.5 − 1.0 = 0.5 Kommentare pro s. Die Queue ist nach rund 30 s voll, danach werden in den
   restlichen 90 s etwa 0.5 × 90 ≈ **45** abgelehnt. Gemessen: **43**.
-- Wartezeit nach Little's Law (W = L / λ): rund 21 Kommentare im System / 0.96 pro s ≈ **22 s**.
+- Wartezeit nach Little's Law (W = L / λ): rund 21 Kommentare im System (13 in der Queue + 8 im Batch)
+  / 0.96 pro s ≈ **22 s**.
   Gemessen: im Schnitt **21.4 s**.
 
 ### 4. Mit und ohne Microbatching
@@ -272,15 +273,16 @@ Lauf B wurde zur Kontrolle zwei Wochen später wiederholt.
 und einzeln ans Modell.
 
 **Ergebnis gegenüber Batch-Grösse 8:**
-- **23 % mehr Durchsatz** (1.2 statt 1.0 Kommentare pro s)
+- **23 % mehr Durchsatz** (1.19 statt 0.97 Kommentare pro s)
 - **halb so viele Ablehnungen** (23 statt 43)
 - **schnellere Antworten:** Median 12.5 statt 17.9 s, p95 14.9 statt 26.2 s
 
 **Warum:**
 - Ein Kommentar wird intern schon mit allen 6 Labels gleichzeitig verglichen. Das ist bereits ein kleiner
-  Batch und reicht, um die 2 CPU-Kerne auszulasten. Ein grösserer Batch rechnet darum nicht schneller.
+  Batch und lastet die 2 CPU-Kerne aus: Auch mit Batch-Grösse 1 lief die CPU auf 200 % (gemessen:
+  1.66 CPU-Sekunden pro 0.83 s Rechenzeit). Ein grösserer Batch rechnet darum nicht schneller.
 - In einem Batch werden kurze Kommentare auf die Länge des längsten aufgefüllt. Das kostet zusätzlich Zeit.
-  (Beide Gründe sind eine Erklärung, nicht einzeln gemessen.)
+  (Dieser Grund ist eine Erklärung, nicht einzeln gemessen.)
 - Mit Batch-Grösse 8 wartet jeder Kommentar, bis sein ganzer Batch fertig ist (im Schnitt 6.8 s).
   Mit Batch-Grösse 1 nur auf sich selbst (0.83 s).
 
@@ -291,20 +293,22 @@ und einzeln ans Modell.
 2. **Microbatching funktioniert wie verlangt.** Bei wenig Last löst das Zeitfenster aus, bei viel Last
    die maximale Grösse. Beides sieht man im Dashboard.
 3. **Die Queue-Grenze schützt den Service.** Bei Überlast lehnt er sofort mit 429 ab, statt alle immer länger
-   warten zu lassen. Die Antwortzeiten bleiben dadurch unter 30 s. Ein früher Test mit Queue 100 lehnte nie ab,
-   dafür warteten Kommentare bis 60 s.
+   warten zu lassen. Die Antwortzeiten bleiben dadurch unter 30 s. Ein früher Test (ohne Docker) mit Queue 100 lehnte
+   nie ab, dafür warteten Kommentare bis 60 s.
 4. **Die Kapazität misst man mit konstanter Last.** Die steigende Last ergab scheinbar 0.8 pro s, die
    konstante Last zeigte die echten 1.0 pro s. Die Rechnung damit stimmt mit der Messung überein.
 5. **Auf dieser CPU lohnt sich Microbatching nicht.** Ohne Batching schafft der Service 23 % mehr und antwortet
-   schneller. Für den Betrieb auf einer CPU wäre `MAX_BATCH_SIZE=1` die bessere Einstellung. Auf einer GPU ist es
-   laut Folien umgekehrt (1 Eingabe 40 ms, 32 Eingaben 45 ms), das müsste man dort neu messen.
+   schneller. Für den Betrieb auf einer CPU wäre `MAX_BATCH_SIZE=1` die bessere Einstellung. Als Standard bleibt 8,
+   weil die Aufgabe Microbatching verlangt. Auf einer GPU ist es laut Folien umgekehrt (1 Eingabe 40 ms,
+   32 Eingaben 45 ms), das müsste man dort neu messen.
 6. **Die Messungen sind wiederholbar.** Lauf B ergab zwei Wochen später fast dieselben Zahlen (138/43 und 136/44).
 7. **Das p95 im Dashboard ist nur eine Schätzung.** Das Histogramm hat nur grobe Stufen (z.B. „8 bis 16 s“), dazwischen wird geschätzt.
-   Das Panel zeigte für Lauf B rund 15 s pro Batch, tatsächlich rechnete kein Batch länger als 9.5 s.
+   Das Panel zeigte für Lauf B rund 15 s pro Batch. Tatsächlich rechnete ein voller Batch im Schnitt 8 s, und von den
+   18 Batches, deren Dauer sich aus den Rohdaten genau bestimmen lässt, keiner länger als 9.5 s.
    Für genaue Werte braucht es die Rohdaten oder feinere Stufen.
 8. **Die Labels treffen in 72 % der Testfälle.** Schwach sind „ohne Argumente“, Sarkasmus (nur 25 % erkannt)
-   und „Off-Topic“: In den Lasttests landeten 44 % der Kommentare dort, obwohl nur 3 der 19 Beispielkommentare
-   vom Thema abweichen.
+   und „Off-Topic“: In den Lasttests landeten 39–47 % der Kommentare dort, obwohl nur 3 der 19
+   Beispielkommentare vom Thema abweichen.
 
 ## Messdaten
 
